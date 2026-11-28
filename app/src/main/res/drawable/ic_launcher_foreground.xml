@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "G" pixelada de 5x7 cuadros, centrada en la zona segura del ícono adaptativo (108x108). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/icon_fg"
+        android:pathData="M43.5,29.5h7v7h-7zM50.5,29.5h7v7h-7zM57.5,29.5h7v7h-7zM36.5,36.5h7v7h-7zM64.5,36.5h7v7h-7zM36.5,43.5h7v7h-7zM36.5,50.5h7v7h-7zM50.5,50.5h7v7h-7zM57.5,50.5h7v7h-7zM64.5,50.5h7v7h-7zM36.5,57.5h7v7h-7zM64.5,57.5h7v7h-7zM36.5,64.5h7v7h-7zM64.5,64.5h7v7h-7zM43.5,71.5h7v7h-7zM50.5,71.5h7v7h-7zM57.5,71.5h7v7h-7z" />
+</vector>

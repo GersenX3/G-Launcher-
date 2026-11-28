@@ -12,8 +12,12 @@ android {
         applicationId = "com.gersenx3.glauncher"
         minSdk = 26          // Android 8.0: íconos adaptativos y java.time disponibles
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        // En GitHub Actions cada compilación tiene un número (GITHUB_RUN_NUMBER).
+        // Lo usamos como versión para distinguir un APK de otro (Ajustes > Apps > G-Launcher).
+        // Compilando en tu PC no existe la variable y queda en 1.
+        val build = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionCode = build
+        versionName = "0.1.$build"
     }
 
     // Keystore fijo incluido en el repo. Así cada APK que genere GitHub Actions

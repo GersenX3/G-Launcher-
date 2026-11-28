@@ -11,7 +11,7 @@ Hecho con Kotlin + Jetpack Compose.
   Mantén presionada una app para ponerla en el inicio, ocultarla, ver su info o desinstalarla.
 - **Widgets:** tiempo de pantalla de hoy, pasos, hábitos del día y
   próximos eventos del calendario (hoy y mañana). Cada uno se enciende o apaga en Ajustes.
-- **Hábitos:** muestra los últimos 7 días y tu racha. Toca el nombre para marcar hoy, toca un día
+- **Hábitos:** se marcan con un toque desde el widget del inicio. En su pantalla muestra los últimos 7 días y tu racha. Toca el nombre para marcar hoy, toca un día
   para corregirlo y mantén presionado el nombre para borrar el hábito.
 - **Temas:** Teclado naranja, Monitor verde, Reloj nocturno, Terminal ámbar, Papel y Blanco y negro.
 - **Ajustes:** reloj de 24 h, ocultar la barra de estado, reordenar favoritas, apps ocultas y permisos.

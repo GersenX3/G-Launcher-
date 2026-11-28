@@ -144,8 +144,24 @@ fun HomeScreen(vm: LauncherViewModel) {
                     val today = LocalDate.now()
                     val total = vm.habits.size
                     val done = vm.habits.count { it.isDoneOn(today) }
+                    // La fila de título abre la pantalla de hábitos (historial, rachas, añadir/borrar)
                     WidgetRow("HÁBITOS", if (total == 0) "añadir >" else "$done/$total") {
                         vm.screen = Screen.HABITS
+                    }
+                    // Cada hábito se marca/desmarca para HOY con un toque, sin salir del inicio
+                    vm.habits.forEach { habit ->
+                        val isDone = habit.isDoneOn(today)
+                        PText(
+                            (if (isDone) "[x] " else "[ ] ") + habit.name,
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable { vm.toggleHabit(habit.id, today) }
+                                .padding(start = 8.dp, top = 3.dp, bottom = 3.dp),
+                            size = 22.sp,
+                            // Hecho = color de acento; pendiente = color normal
+                            color = if (isDone) p.accent else p.fg,
+                            maxLines = 1,
+                        )
                     }
                 }
                 if (Widget.CALENDAR in widgets) {

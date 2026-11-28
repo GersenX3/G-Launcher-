@@ -21,7 +21,6 @@ import com.gersenx3.glauncher.LauncherViewModel
 import com.gersenx3.glauncher.MAX_FAVORITES
 import com.gersenx3.glauncher.data.AppRepository
 import com.gersenx3.glauncher.data.Widget
-import com.gersenx3.glauncher.widgets.NotificationCounterService
 import com.gersenx3.glauncher.widgets.ScreenTime
 
 /**
@@ -138,11 +137,6 @@ fun SettingsScreen(vm: LauncherViewModel) {
             item {
                 PermissionRow("Datos de uso (tiempo de pantalla)", vm.hasUsageAccess) {
                     AppRepository.safeStart(context, ScreenTime.settingsIntent())
-                }
-            }
-            item {
-                PermissionRow("Acceso a notificaciones", vm.hasNotificationAccess) {
-                    AppRepository.safeStart(context, NotificationCounterService.settingsIntent())
                 }
             }
             item {

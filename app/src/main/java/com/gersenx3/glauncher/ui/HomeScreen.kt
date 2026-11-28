@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,7 +34,6 @@ import com.gersenx3.glauncher.LauncherViewModel
 import com.gersenx3.glauncher.Screen
 import com.gersenx3.glauncher.data.AppRepository
 import com.gersenx3.glauncher.data.Widget
-import com.gersenx3.glauncher.widgets.NotificationCounterService
 import com.gersenx3.glauncher.widgets.ScreenTime
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -140,13 +138,6 @@ fun HomeScreen(vm: LauncherViewModel) {
                         ) {
                             activityPermission.launch(Manifest.permission.ACTIVITY_RECOGNITION)
                         }
-                    }
-                }
-                if (Widget.NOTIFICATIONS in widgets) {
-                    val count by vm.notificationCount.collectAsState()
-                    WidgetRow("AVISOS", if (vm.hasNotificationAccess) count.toString() else "permitir >") {
-                        if (vm.hasNotificationAccess) AppRepository.expandNotifications(context)
-                        else AppRepository.safeStart(context, NotificationCounterService.settingsIntent())
                     }
                 }
                 if (Widget.HABITS in widgets) {

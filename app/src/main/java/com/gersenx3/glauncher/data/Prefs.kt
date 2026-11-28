@@ -74,7 +74,6 @@ class Prefs(context: Context) {
 enum class Widget(val label: String) {
     SCREEN_TIME("Tiempo de pantalla"),
     STEPS("Pasos"),
-    NOTIFICATIONS("Notificaciones"),
     HABITS("Hábitos"),
     CALENDAR("Calendario"),
 }

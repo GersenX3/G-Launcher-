@@ -16,7 +16,6 @@ import com.gersenx3.glauncher.ui.Palette
 import com.gersenx3.glauncher.ui.paletteById
 import com.gersenx3.glauncher.widgets.CalEvent
 import com.gersenx3.glauncher.widgets.CalendarEvents
-import com.gersenx3.glauncher.widgets.NotificationCounterService
 import com.gersenx3.glauncher.widgets.ScreenTime
 import com.gersenx3.glauncher.widgets.StepTracker
 import kotlinx.coroutines.Dispatchers
@@ -137,12 +136,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     val steps = StepTracker(app, prefs)
-    val notificationCount = NotificationCounterService.count
 
     // Estado de permisos (se revisa en cada refresh porque el usuario puede cambiarlos en Ajustes)
     var hasUsageAccess by mutableStateOf(false)
-        private set
-    var hasNotificationAccess by mutableStateOf(false)
         private set
     var hasCalendarPermission by mutableStateOf(false)
         private set
@@ -157,7 +153,6 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     /** Vuelve a leer permisos, tiempo de pantalla y calendario. Lo llaman onResume y el reloj. */
     fun refreshWidgets() {
         viewModelScope.launch {
-            hasNotificationAccess = NotificationCounterService.hasAccess(context)
             hasStepsPermission = steps.hasPermission()
             hasUsageAccess = ScreenTime.hasAccess(context)
             hasCalendarPermission = CalendarEvents.hasPermission(context)

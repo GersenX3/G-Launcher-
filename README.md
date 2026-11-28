@@ -9,7 +9,7 @@ Hecho con Kotlin + Jetpack Compose.
 - **Gestos:** desliza hacia arriba para abrir las apps y hacia abajo para ver las notificaciones.
 - **Apps:** lista A-Z con buscador. Ignora acentos y con "Ir" abre la primera coincidencia.
   Mantén presionada una app para ponerla en el inicio, ocultarla, ver su info o desinstalarla.
-- **Widgets:** tiempo de pantalla de hoy, pasos, notificaciones pendientes, hábitos del día y
+- **Widgets:** tiempo de pantalla de hoy, pasos, hábitos del día y
   próximos eventos del calendario (hoy y mañana). Cada uno se enciende o apaga en Ajustes.
 - **Hábitos:** muestra los últimos 7 días y tu racha. Toca el nombre para marcar hoy, toca un día
   para corregirlo y mantén presionado el nombre para borrar el hábito.
@@ -48,7 +48,6 @@ Todos son opcionales. Si no das alguno, su widget muestra "permitir >" y lo pued
 |---|---|
 | Tiempo de pantalla | Acceso a datos de uso (acceso especial) |
 | Pasos | Actividad física |
-| Notificaciones | Acceso a notificaciones (acceso especial; solo cuenta, no lee el contenido) |
 | Calendario | Calendario |
 
 La app no usa internet y no manda datos a ningún lado.
@@ -67,7 +66,7 @@ app/src/main/java/com/gersenx3/glauncher/
 ├── MainActivity.kt          Actividad única, tema y barras del sistema
 ├── LauncherViewModel.kt     Estado y acciones de todo el launcher
 ├── data/                    Preferencias, lista de apps y hábitos
-├── widgets/                 Tiempo de pantalla, pasos, calendario, notificaciones
+├── widgets/                 Tiempo de pantalla, pasos, calendario
 └── ui/                      Pantallas (inicio, apps, hábitos, ajustes) y componentes
 ```
 

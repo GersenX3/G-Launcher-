@@ -45,7 +45,7 @@ fun SettingsScreen(vm: LauncherViewModel) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { vm.setPalette(palette) }
+                            .clickable { vm.applyPalette(palette) }
                             .padding(vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {

@@ -60,7 +60,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     var hideStatusBar by mutableStateOf(prefs.hideStatusBar)
         private set
 
-    fun setPalette(p: Palette) { palette = p; prefs.paletteId = p.id }
+    // Se llama applyPalette para no chocar con el setter que Kotlin genera para "palette".
+    fun applyPalette(p: Palette) { palette = p; prefs.paletteId = p.id }
     fun toggle24h() { use24h = !use24h; prefs.use24h = use24h }
     fun toggleStatusBar() { hideStatusBar = !hideStatusBar; prefs.hideStatusBar = hideStatusBar }
 

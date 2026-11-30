@@ -12,11 +12,16 @@ import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-/** Un evento ya listo para mostrarse, p. ej. "HOY 12:00 Dentista". */
+/**
+ * Un evento de hoy o mañana. Los textos "HOY"/"MAÑANA"/"TODO EL DÍA" los pone la
+ * pantalla según el idioma elegido.
+ * @param title título; null si el evento no tiene
+ * @param time hora ya formateada ("12:00"); null = evento de todo el día
+ */
 data class CalEvent(
-    val title: String,
-    val dayLabel: String,   // "HOY" o "MAÑANA"
-    val timeLabel: String,  // "12:00" o "TODO EL DÍA"
+    val title: String?,
+    val isTomorrow: Boolean,
+    val time: String?,
 )
 
 /** Lee los próximos eventos de hoy y mañana de todos los calendarios del teléfono. */
@@ -54,7 +59,7 @@ object CalendarEvents {
         try {
             context.contentResolver.query(uri, projection, null, null, "begin ASC")?.use { c ->
                 while (c.moveToNext() && result.size < max) {
-                    val title = c.getString(0)?.takeIf { it.isNotBlank() } ?: "(sin título)"
+                    val title = c.getString(0)?.takeIf { it.isNotBlank() }
                     val begin = c.getLong(1)
                     val end = c.getLong(2)
                     val allDay = c.getInt(3) == 1
@@ -62,15 +67,15 @@ object CalendarEvents {
 
                     // Los eventos de todo el día se guardan en hora UTC, no local
                     val day = Instant.ofEpochMilli(begin).atZone(if (allDay) ZoneOffset.UTC else zone).toLocalDate()
-                    val dayLabel = when {
-                        day.isBefore(today) -> if (allDay) continue else "HOY" // empezó ayer y sigue
-                        day == today -> "HOY"
-                        day == today.plusDays(1) -> "MAÑANA"
+                    val isTomorrow = when {
+                        day.isBefore(today) -> if (allDay) continue else false // empezó ayer y sigue
+                        day == today -> false
+                        day == today.plusDays(1) -> true
                         else -> continue
                     }
-                    val timeLabel = if (allDay) "TODO EL DÍA"
+                    val time = if (allDay) null
                     else Instant.ofEpochMilli(begin).atZone(zone).format(timeFmt)
-                    result += CalEvent(title, dayLabel, timeLabel)
+                    result += CalEvent(title, isTomorrow, time)
                 }
             }
         } catch (_: SecurityException) {

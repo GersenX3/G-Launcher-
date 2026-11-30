@@ -5,12 +5,18 @@ Hecho con Kotlin + Jetpack Compose.
 
 ## Qué hace
 
-- **Inicio:** reloj (tócalo para abrir las alarmas), fecha, recuadro de widgets y hasta 8 apps favoritas.
+- **Idioma:** la primera vez que lo abres te pide elegir Español o English. Se cambia en Ajustes > IDIOMA.
+- **Inicio:** reloj (tócalo para abrir las alarmas), fecha, recuadro con pestañas y hasta 8 apps favoritas.
+- **Pestañas del inicio:** HOY (tiempo de pantalla y pasos), HÁBITOS, PENDIENTES y AGENDA.
+  Toca una pestaña o desliza a los lados dentro del recuadro para cambiar. Se recuerda la última abierta.
+  Cada pestaña aparece solo si su función está encendida en Ajustes > PESTAÑAS DEL INICIO.
 - **Gestos:** desliza hacia arriba para abrir las apps y hacia abajo para ver las notificaciones.
 - **Apps:** lista A-Z con buscador. Ignora acentos y con "Ir" abre la primera coincidencia.
   Mantén presionada una app para ponerla en el inicio, ocultarla, ver su info o desinstalarla.
 - **Widgets:** tiempo de pantalla de hoy, pasos, hábitos del día y
   próximos eventos del calendario (hoy y mañana). Cada uno se enciende o apaga en Ajustes.
+- **Pendientes:** escribe en la pestaña del inicio y toca un pendiente para marcarlo. En su
+  pantalla ("ver todo >") mantén presionado para borrar o usa BORRAR HECHOS. Los hechos se borran solos a los 7 días.
 - **Hábitos:** se marcan con un toque desde el widget del inicio. En su pantalla muestra los últimos 7 días y tu racha. Toca el nombre para marcar hoy, toca un día
   para corregirlo y mantén presionado el nombre para borrar el hábito.
 - **Temas:** Teclado naranja, Monitor verde, Reloj nocturno, Terminal ámbar, Papel y Blanco y negro.
@@ -65,9 +71,10 @@ La app no usa internet y no manda datos a ningún lado.
 app/src/main/java/com/gersenx3/glauncher/
 ├── MainActivity.kt          Actividad única, tema y barras del sistema
 ├── LauncherViewModel.kt     Estado y acciones de todo el launcher
-├── data/                    Preferencias, lista de apps y hábitos
+├── i18n/Strings.kt          Textos en español e inglés (agrega idiomas aquí)
+├── data/                    Preferencias, lista de apps, hábitos y pendientes
 ├── widgets/                 Tiempo de pantalla, pasos, calendario
-└── ui/                      Pantallas (inicio, apps, hábitos, ajustes) y componentes
+└── ui/                      Pantallas (inicio, apps, hábitos, pendientes, idioma, ajustes) y componentes
 ```
 
 Fuentes: Silkscreen y VT323, licencia SIL Open Font License (ver `FONTS-OFL.txt`).

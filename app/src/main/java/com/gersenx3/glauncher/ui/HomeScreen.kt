@@ -1,6 +1,7 @@
 package com.gersenx3.glauncher.ui
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.AlarmClock
@@ -9,7 +10,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,10 +34,14 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gersenx3.glauncher.HomeTab
 import com.gersenx3.glauncher.LauncherViewModel
 import com.gersenx3.glauncher.Screen
 import com.gersenx3.glauncher.data.AppRepository
 import com.gersenx3.glauncher.data.Widget
+import com.gersenx3.glauncher.i18n.I18n
+import com.gersenx3.glauncher.i18n.LocalStrings
+import com.gersenx3.glauncher.i18n.Strings
 import com.gersenx3.glauncher.widgets.ScreenTime
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -43,14 +51,20 @@ import java.time.format.DateTimeFormatter
 /** Distancia (en px) que hay que deslizar para que cuente como gesto. */
 private const val SWIPE_THRESHOLD = 120f
 
+/** Cuántos pendientes caben en la pestaña del inicio antes de mostrar "+N más". */
+private const val HOME_TODOS_MAX = 5
+
 /**
  * Pantalla principal:
- *   reloj y fecha  ->  recuadro de widgets  ->  apps favoritas  ->  botones de abajo
- * Gestos: deslizar hacia arriba abre las apps; hacia abajo, las notificaciones.
+ *   reloj y fecha  ->  pestañas (HOY, HÁBITOS, PENDIENTES, AGENDA)  ->  apps favoritas  ->  botones
+ * Gestos:
+ *   - deslizar hacia arriba abre las apps; hacia abajo, las notificaciones;
+ *   - deslizar a los lados dentro del recuadro cambia de pestaña.
  */
 @Composable
 fun HomeScreen(vm: LauncherViewModel) {
     val p = LocalPalette.current
+    val s = LocalStrings.current
     val context = LocalContext.current
 
     // ----- Reloj: se actualiza justo al cambiar cada minuto -----
@@ -62,14 +76,6 @@ fun HomeScreen(vm: LauncherViewModel) {
             delay(60_000L - System.currentTimeMillis() % 60_000L)
         }
     }
-
-    // ----- Permisos que se piden con el diálogo normal de Android -----
-    val calendarPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { vm.refreshWidgets() }
-    val activityPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { vm.steps.start(); vm.refreshWidgets() }
 
     Column(
         Modifier
@@ -101,86 +107,42 @@ fun HomeScreen(vm: LauncherViewModel) {
             color = p.accent,
         )
         PText(
-            // "sáb. 28 nov." -> "SÁB 28 NOV"
-            now.format(DateTimeFormatter.ofPattern("EEE d MMM")).replace(".", "").uppercase(),
+            // "sáb. 28 nov." -> "SÁB 28 NOV" / "Sat 28 Nov" -> "SAT 28 NOV"
+            now.format(DateTimeFormatter.ofPattern("EEE d MMM", s.locale)).replace(".", "").uppercase(s.locale),
             size = 26.sp,
             color = p.dim,
         )
 
         Spacer(Modifier.height(24.dp))
 
-        // ---------- Recuadro de widgets ----------
-        val widgets = vm.enabledWidgets
-        if (widgets.isNotEmpty()) {
+        // ---------- Pestañas ----------
+        val tab = vm.homeTab
+        if (tab != null) {
+            TabBar(vm, tab, s)
             Column(
                 Modifier
                     .fillMaxWidth()
                     .border(2.dp, p.dim)
+                    // Deslizar a la izquierda = pestaña siguiente; a la derecha = anterior
+                    .pointerInput(Unit) {
+                        var total = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { total = 0f },
+                            onDragEnd = {
+                                when {
+                                    total < -SWIPE_THRESHOLD -> vm.shiftHomeTab(+1)
+                                    total > SWIPE_THRESHOLD -> vm.shiftHomeTab(-1)
+                                }
+                            },
+                        ) { _, dragAmount -> total += dragAmount }
+                    }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                if (Widget.SCREEN_TIME in widgets) {
-                    WidgetRow(
-                        "PANTALLA",
-                        if (vm.hasUsageAccess) ScreenTime.format(vm.screenTimeMillis) else "permitir >",
-                    ) {
-                        if (!vm.hasUsageAccess) AppRepository.safeStart(context, ScreenTime.settingsIntent())
-                    }
-                }
-                if (Widget.STEPS in widgets) {
-                    val value = when {
-                        !vm.steps.available -> "sin sensor"
-                        !vm.hasStepsPermission -> "permitir >"
-                        else -> "%,d".format(vm.steps.steps)
-                    }
-                    WidgetRow("PASOS", value) {
-                        if (vm.steps.available && !vm.hasStepsPermission &&
-                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
-                        ) {
-                            activityPermission.launch(Manifest.permission.ACTIVITY_RECOGNITION)
-                        }
-                    }
-                }
-                if (Widget.HABITS in widgets) {
-                    val today = LocalDate.now()
-                    val total = vm.habits.size
-                    val done = vm.habits.count { it.isDoneOn(today) }
-                    // La fila de título abre la pantalla de hábitos (historial, rachas, añadir/borrar)
-                    WidgetRow("HÁBITOS", if (total == 0) "añadir >" else "$done/$total") {
-                        vm.screen = Screen.HABITS
-                    }
-                    // Cada hábito se marca/desmarca para HOY con un toque, sin salir del inicio
-                    vm.habits.forEach { habit ->
-                        val isDone = habit.isDoneOn(today)
-                        PText(
-                            (if (isDone) "[x] " else "[ ] ") + habit.name,
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable { vm.toggleHabit(habit.id, today) }
-                                .padding(start = 8.dp, top = 3.dp, bottom = 3.dp),
-                            size = 22.sp,
-                            // Hecho = color de acento; pendiente = color normal
-                            color = if (isDone) p.accent else p.fg,
-                            maxLines = 1,
-                        )
-                    }
-                }
-                if (Widget.CALENDAR in widgets) {
-                    if (!vm.hasCalendarPermission) {
-                        WidgetRow("AGENDA", "permitir >") {
-                            calendarPermission.launch(Manifest.permission.READ_CALENDAR)
-                        }
-                    } else if (vm.events.isEmpty()) {
-                        WidgetRow("AGENDA", "libre") {}
-                    } else {
-                        vm.events.forEach { e ->
-                            PText(
-                                "${e.dayLabel} ${e.timeLabel}  ${e.title}",
-                                Modifier.padding(vertical = 3.dp),
-                                size = 22.sp,
-                                maxLines = 1,
-                            )
-                        }
-                    }
+                when (tab) {
+                    HomeTab.TODAY -> TodayTab(vm, s)
+                    HomeTab.HABITS -> HabitsTab(vm, s)
+                    HomeTab.TODOS -> TodosTab(vm, s)
+                    HomeTab.AGENDA -> AgendaTab(vm, s)
                 }
             }
         }
@@ -191,7 +153,7 @@ fun HomeScreen(vm: LauncherViewModel) {
         val favs = vm.favoriteApps
         if (favs.isEmpty()) {
             PText(
-                "Mantén presionada una app en la lista para ponerla aquí.",
+                s.favoritesHint,
                 Modifier.padding(vertical = 8.dp),
                 size = 20.sp,
                 color = p.dim,
@@ -218,8 +180,172 @@ fun HomeScreen(vm: LauncherViewModel) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            RetroButton("APPS") { vm.screen = Screen.APPS }
-            RetroButton("AJUSTES") { vm.screen = Screen.SETTINGS }
+            RetroButton(s.apps) { vm.screen = Screen.APPS }
+            RetroButton(s.settings) { vm.screen = Screen.SETTINGS }
+        }
+    }
+}
+
+// =====================================================================
+// Barra de pestañas
+// =====================================================================
+
+/**
+ * Fila de pestañas estilo terminal: la activa va entre corchetes y con el color de acento,
+ * las demás tenues. Si no caben, se desliza de lado.
+ */
+@Composable
+private fun TabBar(vm: LauncherViewModel, selected: HomeTab, s: Strings) {
+    val p = LocalPalette.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(bottom = 4.dp),
+    ) {
+        vm.homeTabs.forEach { tab ->
+            val active = tab == selected
+            PText(
+                if (active) "[${tabTitle(tab, s)}]" else " ${tabTitle(tab, s)} ",
+                Modifier
+                    .clickable { vm.selectHomeTab(tab) }
+                    .padding(end = 6.dp, top = 4.dp, bottom = 4.dp),
+                size = 22.sp,
+                color = if (active) p.accent else p.dim,
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+private fun tabTitle(tab: HomeTab, s: Strings) = when (tab) {
+    HomeTab.TODAY -> s.tabToday
+    HomeTab.HABITS -> s.tabHabits
+    HomeTab.TODOS -> s.tabTodos
+    HomeTab.AGENDA -> s.tabAgenda
+}
+
+// =====================================================================
+// Contenido de cada pestaña
+// =====================================================================
+
+/** HOY: tiempo de pantalla y pasos. */
+@Composable
+private fun TodayTab(vm: LauncherViewModel, s: Strings) {
+    val context = LocalContext.current
+    val activityPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { vm.steps.start(); vm.refreshWidgets() }
+
+    if (Widget.SCREEN_TIME in vm.enabledWidgets) {
+        WidgetRow(
+            s.screenTime,
+            if (vm.hasUsageAccess) ScreenTime.format(vm.screenTimeMillis) else s.allow,
+        ) {
+            if (!vm.hasUsageAccess) AppRepository.safeStart(context, ScreenTime.settingsIntent())
+        }
+    }
+    if (Widget.STEPS in vm.enabledWidgets) {
+        val value = when {
+            !vm.steps.available -> s.noSensor
+            !vm.hasStepsPermission -> s.allow
+            else -> "%,d".format(s.locale, vm.steps.steps)
+        }
+        WidgetRow(s.steps, value) {
+            if (vm.steps.available && !vm.hasStepsPermission &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+            ) {
+                activityPermission.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+            }
+        }
+    }
+}
+
+/** HÁBITOS: se marcan para hoy con un toque. La fila de arriba abre la pantalla completa. */
+@Composable
+private fun HabitsTab(vm: LauncherViewModel, s: Strings) {
+    val p = LocalPalette.current
+    val today = LocalDate.now()
+    val total = vm.habits.size
+    val done = vm.habits.count { it.isDoneOn(today) }
+
+    if (total == 0) {
+        WidgetRow(s.habitsWidgetEmpty, "") { vm.screen = Screen.HABITS }
+        return
+    }
+    WidgetRow(s.habitsProgress(done, total), s.seeAll) { vm.screen = Screen.HABITS }
+    vm.habits.forEach { habit ->
+        val isDone = habit.isDoneOn(today)
+        PText(
+            (if (isDone) "[x] " else "[ ] ") + habit.name,
+            Modifier
+                .fillMaxWidth()
+                .clickable { vm.toggleHabit(habit.id, today) }
+                .padding(start = 8.dp, top = 3.dp, bottom = 3.dp),
+            size = 22.sp,
+            // Hecho = color de acento; pendiente = color normal
+            color = if (isDone) p.accent else p.fg,
+            maxLines = 1,
+        )
+    }
+}
+
+/** PENDIENTES: agregar y marcar sin salir del inicio. */
+@Composable
+private fun TodosTab(vm: LauncherViewModel, s: Strings) {
+    val p = LocalPalette.current
+    val pending = vm.todos.count { !it.isDone }
+
+    WidgetRow(
+        if (vm.todos.isEmpty() || pending == 0) s.todosAllDone else s.todosPending(pending),
+        s.seeAll,
+    ) { vm.screen = Screen.TODOS }
+
+    TodoInput(onAdd = vm::addTodo, modifier = Modifier.padding(vertical = 4.dp), textSize = 22.sp)
+
+    val shown = vm.todos.take(HOME_TODOS_MAX)
+    shown.forEach { todo ->
+        TodoRow(
+            todo = todo,
+            onToggle = { vm.toggleTodo(todo.id) },
+            textSize = 22.sp,
+            maxLines = 1,
+        )
+    }
+    val hiddenCount = vm.todos.size - shown.size
+    if (hiddenCount > 0) {
+        PText(
+            s.moreItems(hiddenCount),
+            Modifier
+                .fillMaxWidth()
+                .clickable { vm.screen = Screen.TODOS }
+                .padding(vertical = 3.dp),
+            size = 20.sp,
+            color = p.dim,
+        )
+    }
+}
+
+/** AGENDA: próximos eventos de hoy y mañana. */
+@Composable
+private fun AgendaTab(vm: LauncherViewModel, s: Strings) {
+    val calendarPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { vm.refreshWidgets() }
+
+    when {
+        !vm.hasCalendarPermission -> WidgetRow(s.tabAgenda, s.allow) {
+            calendarPermission.launch(Manifest.permission.READ_CALENDAR)
+        }
+        vm.events.isEmpty() -> WidgetRow(s.tabAgenda, s.free) {}
+        else -> vm.events.forEach { e ->
+            val day = if (e.isTomorrow) s.tomorrow else s.today
+            PText(
+                "$day ${e.time ?: s.allDay}  ${e.title ?: s.untitled}",
+                Modifier.padding(vertical = 3.dp),
+                size = 22.sp,
+                maxLines = 1,
+            )
         }
     }
 }
@@ -241,5 +367,5 @@ private fun WidgetRow(label: String, value: String, onClick: () -> Unit) {
 }
 
 /** Avisa que el inicio ya está lleno (lo usa el cajón de apps). */
-fun toastFull(context: android.content.Context) =
-    Toast.makeText(context, "El inicio ya tiene el máximo de apps", Toast.LENGTH_SHORT).show()
+fun toastFull(context: Context) =
+    Toast.makeText(context, I18n.current.homeFull, Toast.LENGTH_SHORT).show()

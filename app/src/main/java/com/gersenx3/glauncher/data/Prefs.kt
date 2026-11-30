@@ -11,6 +11,13 @@ class Prefs(context: Context) {
 
     private val sp = context.getSharedPreferences("glauncher", Context.MODE_PRIVATE)
 
+    // ---------- Idioma ----------
+
+    /** Código del idioma elegido ("es", "en"). Vacío = todavía no se elige (primera vez). */
+    var languageCode: String
+        get() = sp.getString("language", "") ?: ""
+        set(v) = sp.edit { putString("language", v) }
+
     // ---------- Apariencia ----------
 
     var paletteId: String
@@ -46,6 +53,17 @@ class Prefs(context: Context) {
     fun widgetEnabled(w: Widget): Boolean = sp.getBoolean("widget_${w.name}", true)
     fun setWidgetEnabled(w: Widget, enabled: Boolean) = sp.edit { putBoolean("widget_${w.name}", enabled) }
 
+    /** Pestaña que estaba abierta en el inicio (nombre de HomeTab). */
+    var homeTab: String
+        get() = sp.getString("homeTab", "") ?: ""
+        set(v) = sp.edit { putString("homeTab", v) }
+
+    // ---------- Pendientes (JSON, ver TodoStore) ----------
+
+    var todosJson: String
+        get() = sp.getString("todos", "[]") ?: "[]"
+        set(v) = sp.edit { putString("todos", v) }
+
     // ---------- Hábitos (JSON, ver HabitStore) ----------
 
     var habitsJson: String
@@ -70,10 +88,14 @@ class Prefs(context: Context) {
         set(v) = sp.edit { putFloat("stepsLastRaw", v) }
 }
 
-/** Widgets disponibles para el recuadro del inicio, con su nombre visible. */
-enum class Widget(val label: String) {
-    SCREEN_TIME("Tiempo de pantalla"),
-    STEPS("Pasos"),
-    HABITS("Hábitos"),
-    CALENDAR("Calendario"),
+/**
+ * Funciones que pueden aparecer en las pestañas del inicio.
+ * El nombre visible de cada una está en i18n/Strings.kt (widgetName).
+ */
+enum class Widget {
+    SCREEN_TIME,
+    STEPS,
+    HABITS,
+    TODOS,
+    CALENDAR,
 }

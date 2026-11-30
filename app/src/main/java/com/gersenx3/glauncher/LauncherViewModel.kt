@@ -11,7 +11,13 @@ import com.gersenx3.glauncher.data.AppRepository
 import com.gersenx3.glauncher.data.Habit
 import com.gersenx3.glauncher.data.HabitStore
 import com.gersenx3.glauncher.data.Prefs
+import com.gersenx3.glauncher.data.Todo
+import com.gersenx3.glauncher.data.TodoStore
 import com.gersenx3.glauncher.data.Widget
+import com.gersenx3.glauncher.i18n.I18n
+import com.gersenx3.glauncher.i18n.Lang
+import com.gersenx3.glauncher.i18n.Strings
+import com.gersenx3.glauncher.i18n.stringsFor
 import com.gersenx3.glauncher.ui.Palette
 import com.gersenx3.glauncher.ui.paletteById
 import com.gersenx3.glauncher.widgets.CalEvent
@@ -24,7 +30,18 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /** Pantallas del launcher. Navegamos cambiando este valor (sin librería de navegación). */
-enum class Screen { HOME, APPS, HABITS, SETTINGS }
+enum class Screen { HOME, APPS, HABITS, TODOS, SETTINGS }
+
+/**
+ * Pestañas del recuadro del inicio. Cada una aparece solo si alguno de sus
+ * [widgets] está encendido en Ajustes.
+ */
+enum class HomeTab(val widgets: Set<Widget>) {
+    TODAY(setOf(Widget.SCREEN_TIME, Widget.STEPS)),
+    HABITS(setOf(Widget.HABITS)),
+    TODOS(setOf(Widget.TODOS)),
+    AGENDA(setOf(Widget.CALENDAR)),
+}
 
 /** Máximo de apps en el inicio, para que quepan sin hacer scroll. */
 const val MAX_FAVORITES = 8
@@ -49,6 +66,25 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     /** true mientras el launcher está en pantalla (lo pone MainActivity en onResume/onPause). */
     var isForeground = false
+
+    // ---------------- Idioma ----------------
+
+    /** Idioma elegido; null = primera vez (se muestra el selector de idioma). */
+    var language: Lang? by mutableStateOf(Lang.fromCode(prefs.languageCode))
+        private set
+
+    /** Textos del idioma activo (español mientras no se elige). */
+    val strings: Strings get() = stringsFor(language ?: Lang.ES)
+
+    init {
+        I18n.current = strings
+    }
+
+    fun chooseLanguage(lang: Lang) {
+        language = lang
+        prefs.languageCode = lang.code
+        I18n.current = stringsFor(lang)
+    }
 
     // ---------------- Apariencia ----------------
 
@@ -137,6 +173,31 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     val steps = StepTracker(app, prefs)
 
+    // ---------------- Pestañas del inicio ----------------
+
+    /** Pestañas visibles según los widgets encendidos, en orden. */
+    val homeTabs: List<HomeTab>
+        get() = HomeTab.entries.filter { tab -> tab.widgets.any { it in enabledWidgets } }
+
+    private var savedTab by mutableStateOf(HomeTab.entries.firstOrNull { it.name == prefs.homeTab })
+
+    /** Pestaña abierta. Si la guardada ya no está visible, se usa la primera disponible. */
+    val homeTab: HomeTab?
+        get() = savedTab?.takeIf { it in homeTabs } ?: homeTabs.firstOrNull()
+
+    fun selectHomeTab(tab: HomeTab) {
+        savedTab = tab
+        prefs.homeTab = tab.name
+    }
+
+    /** Cambia a la pestaña de al lado (delta = +1 derecha, -1 izquierda), sin dar la vuelta. */
+    fun shiftHomeTab(delta: Int) {
+        val tabs = homeTabs
+        val current = tabs.indexOf(homeTab)
+        val next = current + delta
+        if (current >= 0 && next in tabs.indices) selectHomeTab(tabs[next])
+    }
+
     // Estado de permisos (se revisa en cada refresh porque el usuario puede cambiarlos en Ajustes)
     var hasUsageAccess by mutableStateOf(false)
         private set
@@ -163,12 +224,38 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             // Las consultas al sistema van fuera del hilo principal para no trabar la UI
             val (time, cal) = withContext(Dispatchers.IO) {
                 (if (wantTime) ScreenTime.todayMillis(context) else 0L) to
-                    (if (wantCal) CalendarEvents.upcoming(context, 3, h24) else emptyList())
+                    (if (wantCal) CalendarEvents.upcoming(context, 5, h24) else emptyList())
             }
             screenTimeMillis = time
             events = cal
         }
     }
+
+    // ---------------- Pendientes ----------------
+
+    /** Lista de pendientes ya ordenada (pendientes primero, luego hechos). */
+    var todos by mutableStateOf(TodoStore.sorted(TodoStore.load(prefs.todosJson)))
+        private set
+
+    private fun saveTodos(list: List<Todo>) {
+        todos = TodoStore.sorted(list)
+        prefs.todosJson = TodoStore.save(list)
+    }
+
+    fun addTodo(text: String) {
+        val clean = text.trim()
+        if (clean.isEmpty()) return
+        saveTodos(todos + Todo(id = System.currentTimeMillis(), text = clean))
+    }
+
+    /** Marca como hecho o lo regresa a pendiente. */
+    fun toggleTodo(id: Long) = saveTodos(todos.map { t ->
+        if (t.id != id) t else t.copy(doneAt = if (t.isDone) null else System.currentTimeMillis())
+    })
+
+    fun deleteTodo(id: Long) = saveTodos(todos.filterNot { it.id == id })
+
+    fun clearDoneTodos() = saveTodos(todos.filterNot { it.isDone })
 
     // ---------------- Hábitos ----------------
 

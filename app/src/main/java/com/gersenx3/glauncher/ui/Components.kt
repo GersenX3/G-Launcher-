@@ -1,5 +1,6 @@
 package com.gersenx3.glauncher.ui
 
+import com.gersenx3.glauncher.i18n.LocalStrings
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -67,7 +68,7 @@ fun ScreenHeader(title: String, onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PText(
-            "< INICIO",
+            "< ${LocalStrings.current.home}",
             Modifier
                 .clickable(onClick = onBack)
                 .padding(vertical = 8.dp, horizontal = 2.dp),

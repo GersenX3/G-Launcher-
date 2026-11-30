@@ -1,5 +1,6 @@
 package com.gersenx3.glauncher.ui
 
+import com.gersenx3.glauncher.i18n.LocalStrings
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -46,6 +47,7 @@ import com.gersenx3.glauncher.data.normalize
 @Composable
 fun AppDrawer(vm: LauncherViewModel) {
     val p = LocalPalette.current
+    val s = LocalStrings.current
     val context = LocalContext.current
     var query by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
@@ -62,7 +64,7 @@ fun AppDrawer(vm: LauncherViewModel) {
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        ScreenHeader("APPS ${visible.size}") { vm.goHome() }
+        ScreenHeader(s.appsCount(visible.size)) { vm.goHome() }
 
         // ---------- Buscador ----------
         Row(
@@ -86,7 +88,7 @@ fun AppDrawer(vm: LauncherViewModel) {
                 modifier = Modifier.weight(1f).focusRequester(focus),
                 decorationBox = { inner ->
                     Box {
-                        if (query.isEmpty()) PText("buscar...", size = 24.sp, color = p.dim)
+                        if (query.isEmpty()) PText(s.searchHint, size = 24.sp, color = p.dim)
                         inner()
                     }
                 },
@@ -94,7 +96,7 @@ fun AppDrawer(vm: LauncherViewModel) {
         }
 
         if (visible.isEmpty()) {
-            PText("No hay apps con ese nombre", Modifier.padding(top = 16.dp), color = p.dim)
+            PText(s.noAppsMatch, Modifier.padding(top = 16.dp), color = p.dim)
         }
 
         // ---------- Lista ----------
@@ -109,6 +111,7 @@ fun AppDrawer(vm: LauncherViewModel) {
 @Composable
 private fun AppRow(vm: LauncherViewModel, app: AppEntry) {
     val p = LocalPalette.current
+    val s = LocalStrings.current
     val context = LocalContext.current
     var menuOpen by remember { mutableStateOf(false) }
     val isFav = vm.isFavorite(app)
@@ -133,13 +136,13 @@ private fun AppRow(vm: LauncherViewModel, app: AppEntry) {
             onDismissRequest = { menuOpen = false },
             modifier = Modifier.border(2.dp, p.dim),
         ) {
-            MenuItem(if (isFav) "Quitar del inicio" else "Poner en inicio") {
+            MenuItem(if (isFav) s.removeFromHome else s.addToHome) {
                 if (!vm.toggleFavorite(app)) toastFull(context)
                 menuOpen = false
             }
-            MenuItem("Ocultar") { vm.hideApp(app); menuOpen = false }
-            MenuItem("Info de la app") { AppRepository.openAppInfo(context, app.packageName); menuOpen = false }
-            MenuItem("Desinstalar") { AppRepository.uninstall(context, app.packageName); menuOpen = false }
+            MenuItem(s.hide) { vm.hideApp(app); menuOpen = false }
+            MenuItem(s.appInfo) { AppRepository.openAppInfo(context, app.packageName); menuOpen = false }
+            MenuItem(s.uninstall) { AppRepository.uninstall(context, app.packageName); menuOpen = false }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.gersenx3.glauncher.ui
 
+import com.gersenx3.glauncher.i18n.LocalStrings
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,6 +46,7 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun HabitsScreen(vm: LauncherViewModel) {
     val p = LocalPalette.current
+    val s = LocalStrings.current
     var newName by remember { mutableStateOf("") }
     var toDelete by remember { mutableStateOf<Habit?>(null) }
     val today = LocalDate.now()
@@ -52,7 +54,7 @@ fun HabitsScreen(vm: LauncherViewModel) {
     val week = (6 downTo 0).map { today.minusDays(it.toLong()) }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        ScreenHeader("HÁBITOS") { vm.goHome() }
+        ScreenHeader(s.habitsTitle) { vm.goHome() }
 
         // ---------- Agregar ----------
         Row(
@@ -77,7 +79,7 @@ fun HabitsScreen(vm: LauncherViewModel) {
                 modifier = Modifier.weight(1f),
                 decorationBox = { inner ->
                     Box {
-                        if (newName.isEmpty()) PText("nuevo hábito...", size = 24.sp, color = p.dim)
+                        if (newName.isEmpty()) PText(s.newHabitHint, size = 24.sp, color = p.dim)
                         inner()
                     }
                 },
@@ -93,19 +95,19 @@ fun HabitsScreen(vm: LauncherViewModel) {
 
         if (vm.habits.isEmpty()) {
             PText(
-                "Agrega algo que quieras hacer cada día: leer, caminar, tomar agua...",
+                s.habitsEmpty,
                 Modifier.padding(top = 20.dp),
                 size = 22.sp,
                 color = p.dim,
             )
         } else {
             // Encabezado con la inicial de cada día (L M M J V S D según el idioma del teléfono)
-            val dayFmt = DateTimeFormatter.ofPattern("EEEEE")
+            val dayFmt = DateTimeFormatter.ofPattern("EEEEE", s.locale)
             Row(Modifier.fillMaxWidth().padding(top = 16.dp)) {
                 Box(Modifier.weight(1f))
                 week.forEach { d ->
                     PText(
-                        d.format(dayFmt).uppercase(),
+                        d.format(dayFmt).uppercase(s.locale),
                         Modifier.width(DAY_CELL),
                         size = 18.sp,
                         color = if (d == today) p.accent else p.dim,
@@ -126,12 +128,12 @@ fun HabitsScreen(vm: LauncherViewModel) {
     toDelete?.let { habit ->
         AlertDialog(
             onDismissRequest = { toDelete = null },
-            title = { PText("¿Borrar \"${habit.name}\"?", size = 24.sp) },
-            text = { PText("Se pierde su historial.", size = 20.sp, color = p.dim) },
+            title = { PText(s.deleteQuestion(habit.name), size = 24.sp) },
+            text = { PText(s.habitDeleteBody, size = 20.sp, color = p.dim) },
             confirmButton = {
-                RetroButton("BORRAR") { vm.deleteHabit(habit.id); toDelete = null }
+                RetroButton(s.delete) { vm.deleteHabit(habit.id); toDelete = null }
             },
-            dismissButton = { RetroButton("NO") { toDelete = null } },
+            dismissButton = { RetroButton(s.no) { toDelete = null } },
             containerColor = p.bg,
         )
     }
@@ -150,6 +152,7 @@ private fun HabitRow(
     onAskDelete: () -> Unit,
 ) {
     val p = LocalPalette.current
+    val s = LocalStrings.current
     val doneToday = habit.isDoneOn(today)
     val streak = habit.streak(today)
 
@@ -164,7 +167,7 @@ private fun HabitRow(
         ) {
             PText(habit.name, size = 26.sp, color = if (doneToday) p.accent else p.fg, maxLines = 1)
             PText(
-                if (streak > 0) "racha: $streak ${if (streak == 1) "día" else "días"}" else "sin racha",
+                if (streak > 0) s.streak(streak) else s.noStreak,
                 size = 18.sp,
                 color = p.dim,
             )

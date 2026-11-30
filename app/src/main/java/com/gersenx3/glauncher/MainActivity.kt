@@ -26,10 +26,13 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.gersenx3.glauncher.ui.AppDrawer
 import com.gersenx3.glauncher.ui.HabitsScreen
+import com.gersenx3.glauncher.i18n.LocalStrings
 import com.gersenx3.glauncher.ui.HomeScreen
+import com.gersenx3.glauncher.ui.LanguageScreen
 import com.gersenx3.glauncher.ui.LocalPalette
 import com.gersenx3.glauncher.ui.Palette
 import com.gersenx3.glauncher.ui.SettingsScreen
+import com.gersenx3.glauncher.ui.TodoScreen
 
 /**
  * Única actividad de la app. Android la abre al presionar el botón de inicio
@@ -90,17 +93,21 @@ private fun LauncherRoot(vm: LauncherViewModel) {
     }
 
     MaterialTheme(colorScheme = scheme) {
-        CompositionLocalProvider(LocalPalette provides palette) {
+        CompositionLocalProvider(LocalPalette provides palette, LocalStrings provides vm.strings) {
             Box(
                 Modifier
                     .fillMaxSize()
                     .background(palette.bg)
                     .safeDrawingPadding() // respeta barras del sistema, recortes y teclado
             ) {
-                when (vm.screen) {
+                // Primera vez que se abre: lo único que se ve es el selector de idioma.
+                if (vm.language == null) {
+                    LanguageScreen(vm)
+                } else when (vm.screen) {
                     Screen.HOME -> HomeScreen(vm)
                     Screen.APPS -> AppDrawer(vm)
                     Screen.HABITS -> HabitsScreen(vm)
+                    Screen.TODOS -> TodoScreen(vm)
                     Screen.SETTINGS -> SettingsScreen(vm)
                 }
             }

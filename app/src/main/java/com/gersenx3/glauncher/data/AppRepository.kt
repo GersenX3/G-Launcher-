@@ -8,6 +8,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
+import com.gersenx3.glauncher.i18n.I18n
 import java.text.Normalizer
 
 /**
@@ -77,9 +78,9 @@ object AppRepository {
         try {
             context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(context, "No se pudo abrir", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, I18n.current.couldNotOpen, Toast.LENGTH_SHORT).show()
         } catch (e: SecurityException) {
-            Toast.makeText(context, "Sin permiso para abrir", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, I18n.current.noPermissionToOpen, Toast.LENGTH_SHORT).show()
         }
     }
 

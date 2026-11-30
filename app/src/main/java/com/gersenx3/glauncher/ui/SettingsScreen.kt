@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -21,6 +22,8 @@ import com.gersenx3.glauncher.LauncherViewModel
 import com.gersenx3.glauncher.MAX_FAVORITES
 import com.gersenx3.glauncher.data.AppRepository
 import com.gersenx3.glauncher.data.Widget
+import com.gersenx3.glauncher.i18n.Lang
+import com.gersenx3.glauncher.i18n.LocalStrings
 import com.gersenx3.glauncher.widgets.ScreenTime
 
 /**
@@ -30,15 +33,37 @@ import com.gersenx3.glauncher.widgets.ScreenTime
 @Composable
 fun SettingsScreen(vm: LauncherViewModel) {
     val p = LocalPalette.current
+    val s = LocalStrings.current
     val context = LocalContext.current
+    // Versión instalada (la pone GitHub Actions en cada compilación)
+    val version = remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+            .getOrNull() ?: "?"
+    }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp)) {
-        ScreenHeader("AJUSTES") { vm.goHome() }
+        ScreenHeader(s.settings) { vm.goHome() }
 
         LazyColumn(Modifier.fillMaxSize()) {
 
+            // ---------- Idioma ----------
+            item { SectionTitle(s.sectionLanguage) }
+            Lang.entries.forEach { lang ->
+                item(key = "lang_${lang.code}") {
+                    val active = lang == vm.language
+                    PText(
+                        (if (active) "> " else "  ") + lang.nativeName,
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { vm.chooseLanguage(lang) }
+                            .padding(vertical = 8.dp),
+                        color = if (active) p.accent else p.fg,
+                    )
+                }
+            }
+
             // ---------- Tema ----------
-            item { SectionTitle("TEMA") }
+            item { SectionTitle(s.sectionTheme) }
             Palettes.forEach { palette ->
                 item(key = "pal_${palette.id}") {
                     Row(
@@ -56,7 +81,7 @@ fun SettingsScreen(vm: LauncherViewModel) {
                                 .border(3.dp, palette.fg)
                         )
                         PText(
-                            (if (palette.id == p.id) "  > " else "    ") + palette.name,
+                            (if (palette.id == p.id) "  > " else "    ") + s.paletteName(palette.id),
                             color = if (palette.id == p.id) p.accent else p.fg,
                         )
                     }
@@ -64,23 +89,23 @@ fun SettingsScreen(vm: LauncherViewModel) {
             }
 
             // ---------- Pantalla ----------
-            item { SectionTitle("PANTALLA") }
-            item { CheckRow("Reloj de 24 horas", vm.use24h) { vm.toggle24h() } }
-            item { CheckRow("Ocultar barra de estado", vm.hideStatusBar) { vm.toggleStatusBar() } }
+            item { SectionTitle(s.sectionDisplay) }
+            item { CheckRow(s.clock24h, vm.use24h) { vm.toggle24h() } }
+            item { CheckRow(s.hideStatusBar, vm.hideStatusBar) { vm.toggleStatusBar() } }
 
             // ---------- Widgets ----------
-            item { SectionTitle("RECUADRO DEL INICIO") }
+            item { SectionTitle(s.sectionHomeBox) }
             Widget.entries.forEach { w ->
                 item(key = "w_${w.name}") {
-                    CheckRow(w.label, w in vm.enabledWidgets) { vm.toggleWidget(w) }
+                    CheckRow(s.widgetName(w), w in vm.enabledWidgets) { vm.toggleWidget(w) }
                 }
             }
 
             // ---------- Apps del inicio ----------
-            item { SectionTitle("APPS EN INICIO ${vm.favorites.size}/$MAX_FAVORITES") }
+            item { SectionTitle(s.sectionHomeApps(vm.favorites.size, MAX_FAVORITES)) }
             val favs = vm.favoriteApps
             if (favs.isEmpty()) {
-                item { PText("Ninguna. Agrégalas desde la lista de apps.", size = 20.sp, color = p.dim) }
+                item { PText(s.noFavorites, size = 20.sp, color = p.dim) }
             }
             favs.forEachIndexed { index, app ->
                 item(key = "fav_${app.key}") {
@@ -113,10 +138,10 @@ fun SettingsScreen(vm: LauncherViewModel) {
             }
 
             // ---------- Apps ocultas ----------
-            item { SectionTitle("APPS OCULTAS") }
+            item { SectionTitle(s.sectionHiddenApps) }
             val hiddenApps = vm.apps.filter { it.key in vm.hidden }
             if (hiddenApps.isEmpty()) {
-                item { PText("Ninguna.", size = 20.sp, color = p.dim) }
+                item { PText(s.none, size = 20.sp, color = p.dim) }
             }
             hiddenApps.forEach { app ->
                 item(key = "hid_${app.key}") {
@@ -127,30 +152,30 @@ fun SettingsScreen(vm: LauncherViewModel) {
                             .padding(vertical = 8.dp),
                     ) {
                         PText(app.label, Modifier.weight(1f), maxLines = 1)
-                        PText("mostrar", color = p.accent)
+                        PText(s.show, color = p.accent)
                     }
                 }
             }
 
             // ---------- Permisos ----------
-            item { SectionTitle("PERMISOS") }
+            item { SectionTitle(s.sectionPermissions) }
             item {
-                PermissionRow("Datos de uso (tiempo de pantalla)", vm.hasUsageAccess) {
+                PermissionRow(s.usageAccess, vm.hasUsageAccess) {
                     AppRepository.safeStart(context, ScreenTime.settingsIntent())
                 }
             }
             item {
-                PermissionRow("Calendario y actividad física", vm.hasCalendarPermission && vm.hasStepsPermission) {
+                PermissionRow(s.calendarAndActivity, vm.hasCalendarPermission && vm.hasStepsPermission) {
                     AppRepository.openAppInfo(context, context.packageName)
                 }
             }
 
             // ---------- Sistema ----------
-            item { SectionTitle("SISTEMA") }
-            item { RetroButton("ELEGIR APP DE INICIO") { AppRepository.openHomeSettings(context) } }
+            item { SectionTitle(s.sectionSystem) }
+            item { RetroButton(s.chooseHomeApp) { AppRepository.openHomeSettings(context) } }
             item {
                 PText(
-                    "G-Launcher 0.1 · fuentes Silkscreen y VT323 (OFL)",
+                    s.about(version),
                     Modifier.padding(top = 24.dp, bottom = 32.dp),
                     size = 18.sp,
                     color = p.dim,
@@ -164,6 +189,7 @@ fun SettingsScreen(vm: LauncherViewModel) {
 @Composable
 private fun PermissionRow(label: String, granted: Boolean, onClick: () -> Unit) {
     val p = LocalPalette.current
+    val s = LocalStrings.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -171,6 +197,6 @@ private fun PermissionRow(label: String, granted: Boolean, onClick: () -> Unit) 
             .padding(vertical = 8.dp),
     ) {
         PText(label, Modifier.weight(1f), size = 22.sp)
-        PText(if (granted) "OK" else "activar >", size = 22.sp, color = if (granted) p.dim else p.accent)
+        PText(if (granted) s.ok else s.activate, size = 22.sp, color = if (granted) p.dim else p.accent)
     }
 }

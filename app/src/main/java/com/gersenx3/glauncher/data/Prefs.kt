@@ -53,7 +53,17 @@ class Prefs(context: Context) {
     fun widgetEnabled(w: Widget): Boolean = sp.getBoolean("widget_${w.name}", true)
     fun setWidgetEnabled(w: Widget, enabled: Boolean) = sp.edit { putBoolean("widget_${w.name}", enabled) }
 
-    /** Pestaña que estaba abierta en el inicio (nombre de HomeTab). */
+    /** Acomodo del recuadro del inicio (nombre de HomeLayout). */
+    var homeLayout: String
+        get() = sp.getString("homeLayout", "") ?: ""
+        set(v) = sp.edit { putString("homeLayout", v) }
+
+    /** Pestaña de cada panel, separadas por comas (nombres de HomeTab; vacío = automática). */
+    var homeSlots: String
+        get() = sp.getString("homeSlots", "") ?: ""
+        set(v) = sp.edit { putString("homeSlots", v) }
+
+    /** Pestaña que estaba abierta en el inicio (versión anterior; se migra a homeSlots). */
     var homeTab: String
         get() = sp.getString("homeTab", "") ?: ""
         set(v) = sp.edit { putString("homeTab", v) }

@@ -43,6 +43,21 @@ enum class HomeTab(val widgets: Set<Widget>) {
     AGENDA(setOf(Widget.CALENDAR)),
 }
 
+/** Máximo de paneles a la vez en el recuadro del inicio (cuadrícula 2x2). */
+const val MAX_PANELS = 4
+
+/**
+ * Acomodo del recuadro de funciones del inicio.
+ * @param panels cuántos paneles se ven a la vez (0 = todas las pestañas, una debajo de otra)
+ */
+enum class HomeLayout(val panels: Int) {
+    TABS(1),            // una pestaña a la vez, con barra de pestañas
+    STACK_2(2),         // 2 paneles, uno arriba del otro
+    SIDE_BY_SIDE_2(2),  // 2 paneles lado a lado
+    GRID_4(4),          // cuadrícula de 2x2
+    LIST(0),            // todas las pestañas visibles, una debajo de otra
+}
+
 /** Máximo de apps en el inicio, para que quepan sin hacer scroll. */
 const val MAX_FAVORITES = 8
 
@@ -173,29 +188,61 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     val steps = StepTracker(app, prefs)
 
-    // ---------------- Pestañas del inicio ----------------
+    // ---------------- Pestañas / paneles del inicio ----------------
 
     /** Pestañas visibles según los widgets encendidos, en orden. */
     val homeTabs: List<HomeTab>
         get() = HomeTab.entries.filter { tab -> tab.widgets.any { it in enabledWidgets } }
 
-    private var savedTab by mutableStateOf(HomeTab.entries.firstOrNull { it.name == prefs.homeTab })
+    /** Cómo se acomodan las pestañas en el recuadro (ver [HomeLayout]). */
+    var homeLayout by mutableStateOf(
+        HomeLayout.entries.firstOrNull { it.name == prefs.homeLayout } ?: HomeLayout.TABS
+    )
+        private set
 
-    /** Pestaña abierta. Si la guardada ya no está visible, se usa la primera disponible. */
-    val homeTab: HomeTab?
-        get() = savedTab?.takeIf { it in homeTabs } ?: homeTabs.firstOrNull()
-
-    fun selectHomeTab(tab: HomeTab) {
-        savedTab = tab
-        prefs.homeTab = tab.name
+    fun chooseHomeLayout(layout: HomeLayout) {
+        homeLayout = layout
+        prefs.homeLayout = layout.name
     }
 
-    /** Cambia a la pestaña de al lado (delta = +1 derecha, -1 izquierda), sin dar la vuelta. */
-    fun shiftHomeTab(delta: Int) {
+    /**
+     * Qué pestaña muestra cada panel (hasta 4). null = sin elegir todavía.
+     * El panel 0 es también la pestaña abierta en el modo "una a la vez".
+     */
+    private var slots by mutableStateOf(loadSlots())
+
+    private fun loadSlots(): List<HomeTab?> {
+        val saved = prefs.homeSlots.split(",").map { name -> HomeTab.entries.firstOrNull { it.name == name } }
+        // Compatibilidad: la versión anterior solo guardaba una pestaña en "homeTab"
+        val first = saved.getOrNull(0) ?: HomeTab.entries.firstOrNull { it.name == prefs.homeTab }
+        return List(MAX_PANELS) { i -> if (i == 0) first else saved.getOrNull(i) }
+    }
+
+    /**
+     * Pestaña que muestra el panel [slot]. Si no se ha elegido (o se apagó en Ajustes),
+     * cada panel toma una distinta por defecto: el 0 la primera, el 1 la segunda, etc.
+     */
+    fun tabForSlot(slot: Int): HomeTab? {
         val tabs = homeTabs
-        val current = tabs.indexOf(homeTab)
-        val next = current + delta
-        if (current >= 0 && next in tabs.indices) selectHomeTab(tabs[next])
+        if (tabs.isEmpty()) return null
+        return slots.getOrNull(slot)?.takeIf { it in tabs } ?: tabs[slot % tabs.size]
+    }
+
+    fun setSlotTab(slot: Int, tab: HomeTab) {
+        slots = slots.toMutableList().also { it[slot] = tab }
+        prefs.homeSlots = slots.joinToString(",") { it?.name ?: "" }
+    }
+
+    /**
+     * Cambia la pestaña del panel [slot] a la de al lado.
+     * @param wrap true = al llegar al final vuelve al principio (paneles con flechas)
+     */
+    fun shiftSlotTab(slot: Int, delta: Int, wrap: Boolean) {
+        val tabs = homeTabs
+        val current = tabs.indexOf(tabForSlot(slot))
+        if (current < 0) return
+        val next = if (wrap) Math.floorMod(current + delta, tabs.size) else current + delta
+        if (next in tabs.indices) setSlotTab(slot, tabs[next])
     }
 
     // Estado de permisos (se revisa en cada refresh porque el usuario puede cambiarlos en Ajustes)

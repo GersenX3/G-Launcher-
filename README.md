@@ -10,6 +10,9 @@ Hecho con Kotlin + Jetpack Compose.
 - **Pestañas del inicio:** HOY (tiempo de pantalla y pasos), HÁBITOS, PENDIENTES y AGENDA.
   Toca una pestaña o desliza a los lados dentro del recuadro para cambiar. Se recuerda la última abierta.
   Cada pestaña aparece solo si su función está encendida en Ajustes > PESTAÑAS DEL INICIO.
+- **Diseño del recuadro** (Ajustes > DISEÑO DEL RECUADRO): pestañas una a la vez, 2 paneles arriba
+  y abajo, 2 paneles lado a lado, cuadrícula de 4 o todas en lista. En los paneles toca `<` `>` o
+  desliza de lado para elegir qué muestra cada uno; la elección se guarda.
 - **Gestos:** desliza hacia arriba para abrir las apps y hacia abajo para ver las notificaciones.
 - **Apps:** lista A-Z con buscador. Ignora acentos y con "Ir" abre la primera coincidencia.
   Mantén presionada una app para ponerla en el inicio, ocultarla, ver su info o desinstalarla.

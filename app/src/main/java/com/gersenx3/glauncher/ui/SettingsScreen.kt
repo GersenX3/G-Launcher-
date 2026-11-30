@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gersenx3.glauncher.HomeLayout
 import com.gersenx3.glauncher.LauncherViewModel
 import com.gersenx3.glauncher.MAX_FAVORITES
 import com.gersenx3.glauncher.data.AppRepository
@@ -92,6 +93,23 @@ fun SettingsScreen(vm: LauncherViewModel) {
             item { SectionTitle(s.sectionDisplay) }
             item { CheckRow(s.clock24h, vm.use24h) { vm.toggle24h() } }
             item { CheckRow(s.hideStatusBar, vm.hideStatusBar) { vm.toggleStatusBar() } }
+
+            // ---------- Diseño del recuadro ----------
+            item { SectionTitle(s.sectionLayout) }
+            HomeLayout.entries.forEach { layout ->
+                item(key = "layout_${layout.name}") {
+                    val active = layout == vm.homeLayout
+                    PText(
+                        (if (active) "> " else "  ") + s.layoutName(layout),
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { vm.chooseHomeLayout(layout) }
+                            .padding(vertical = 8.dp),
+                        color = if (active) p.accent else p.fg,
+                    )
+                }
+            }
+            item { PText(s.layoutHint, size = 18.sp, color = p.dim) }
 
             // ---------- Widgets ----------
             item { SectionTitle(s.sectionHomeBox) }

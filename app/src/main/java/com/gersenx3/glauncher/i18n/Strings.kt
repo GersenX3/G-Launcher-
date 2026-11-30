@@ -1,6 +1,7 @@
 package com.gersenx3.glauncher.i18n
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.gersenx3.glauncher.HomeLayout
 import com.gersenx3.glauncher.data.Widget
 import java.util.Locale
 
@@ -105,6 +106,9 @@ abstract class Strings {
     abstract val clock24h: String
     abstract val hideStatusBar: String
     abstract val sectionHomeBox: String
+    abstract val sectionLayout: String
+    abstract val layoutHint: String
+    abstract fun layoutName(l: HomeLayout): String
     abstract fun sectionHomeApps(n: Int, max: Int): String
     abstract val noFavorites: String
     abstract val sectionHiddenApps: String
@@ -186,6 +190,15 @@ object EsStrings : Strings() {
     override val clock24h = "Reloj de 24 horas"
     override val hideStatusBar = "Ocultar barra de estado"
     override val sectionHomeBox = "PESTAÑAS DEL INICIO"
+    override val sectionLayout = "DISEÑO DEL RECUADRO"
+    override val layoutHint = "En los paneles, toca < > o desliza de lado para elegir qué muestra cada uno."
+    override fun layoutName(l: HomeLayout) = when (l) {
+        HomeLayout.TABS -> "Pestañas (una a la vez)"
+        HomeLayout.STACK_2 -> "2 paneles: arriba y abajo"
+        HomeLayout.SIDE_BY_SIDE_2 -> "2 paneles: lado a lado"
+        HomeLayout.GRID_4 -> "4 paneles: cuadrícula"
+        HomeLayout.LIST -> "Todas en lista"
+    }
     override fun sectionHomeApps(n: Int, max: Int) = "APPS EN INICIO $n/$max"
     override val noFavorites = "Ninguna. Agrégalas desde la lista de apps."
     override val sectionHiddenApps = "APPS OCULTAS"
@@ -282,6 +295,15 @@ object EnStrings : Strings() {
     override val clock24h = "24-hour clock"
     override val hideStatusBar = "Hide status bar"
     override val sectionHomeBox = "HOME TABS"
+    override val sectionLayout = "BOX LAYOUT"
+    override val layoutHint = "In panels, tap < > or swipe sideways to pick what each one shows."
+    override fun layoutName(l: HomeLayout) = when (l) {
+        HomeLayout.TABS -> "Tabs (one at a time)"
+        HomeLayout.STACK_2 -> "2 panels: top and bottom"
+        HomeLayout.SIDE_BY_SIDE_2 -> "2 panels: side by side"
+        HomeLayout.GRID_4 -> "4 panels: grid"
+        HomeLayout.LIST -> "All in a list"
+    }
     override fun sectionHomeApps(n: Int, max: Int) = "HOME APPS $n/$max"
     override val noFavorites = "None. Add them from the app list."
     override val sectionHiddenApps = "HIDDEN APPS"

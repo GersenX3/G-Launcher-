@@ -11,6 +11,8 @@ import com.gersenx3.glauncher.data.AppRepository
 import com.gersenx3.glauncher.data.Habit
 import com.gersenx3.glauncher.data.HabitStore
 import com.gersenx3.glauncher.data.Prefs
+import com.gersenx3.glauncher.data.SearchProvider
+import com.gersenx3.glauncher.data.SearchProviders
 import com.gersenx3.glauncher.data.Todo
 import com.gersenx3.glauncher.data.TodoStore
 import com.gersenx3.glauncher.data.Widget
@@ -58,8 +60,15 @@ enum class HomeLayout(val panels: Int) {
     LIST(0),            // todas las pestañas visibles, una debajo de otra
 }
 
-/** Máximo de apps en el inicio, para que quepan sin hacer scroll. */
-const val MAX_FAVORITES = 8
+/**
+ * Máximo de apps en el inicio. Si no caben en la pantalla, la lista del inicio
+ * se desplaza (scroll), así que el límite solo evita una lista interminable.
+ */
+const val MAX_FAVORITES = 20
+
+/** Límites de la barra de tamaño de texto (Ajustes). */
+const val TEXT_SCALE_MIN = 0.7f
+const val TEXT_SCALE_MAX = 1.5f
 
 /**
  * Cerebro del launcher: guarda el estado que ven las pantallas y las acciones
@@ -115,10 +124,68 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun toggle24h() { use24h = !use24h; prefs.use24h = use24h }
     fun toggleStatusBar() { hideStatusBar = !hideStatusBar; prefs.hideStatusBar = hideStatusBar }
 
+    /** Escala del texto (1.0 = 100 %). MainActivity la aplica a todo el launcher. */
+    var textScale by mutableStateOf(prefs.textScale.coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX))
+        private set
+
+    /**
+     * Cambia la escala mientras se arrastra la barra (se ve al instante).
+     * @param save true al soltar la barra: ahí se guarda en disco (no en cada movimiento)
+     */
+    fun changeTextScale(scale: Float, save: Boolean) {
+        textScale = scale.coerceIn(TEXT_SCALE_MIN, TEXT_SCALE_MAX)
+        if (save) prefs.textScale = textScale
+    }
+
     // ---------------- Apps ----------------
 
+    /** Apps tal como las reporta Android (con su nombre original). */
+    private var installedApps: List<AppEntry> = emptyList()
+
+    /** Nombres personalizados: llave de la app -> nombre nuevo. */
+    private var renames: Map<String, String> = prefs.renames
+
+    /** Apps con los nombres personalizados ya aplicados, en A-Z. Es lo que ven las pantallas. */
     var apps by mutableStateOf<List<AppEntry>>(emptyList())
         private set
+
+    /** Vuelve a armar [apps] aplicando los nombres personalizados y reordenando. */
+    private fun applyRenames() {
+        apps = installedApps
+            .map { app -> renames[app.key]?.let { app.copy(label = it) } ?: app }
+            .sortedBy { it.searchLabel }
+    }
+
+    /**
+     * Le pone otro nombre a una app (solo en el launcher; la app no cambia).
+     * Un nombre vacío o igual al original regresa al nombre real.
+     */
+    fun renameApp(app: AppEntry, newName: String) {
+        val clean = newName.trim()
+        renames = if (clean.isEmpty() || clean == app.originalLabel) renames - app.key
+        else renames + (app.key to clean)
+        prefs.renames = renames
+        applyRenames()
+    }
+
+    // ---------------- Buscadores del cajón ----------------
+
+    /** Todos los lugares donde se puede buscar (Google, Play Store y apps detectadas). */
+    var searchProviders by mutableStateOf(SearchProviders.builtIn)
+        private set
+
+    /** Ids de los buscadores apagados en Ajustes. */
+    var disabledSearch by mutableStateOf(prefs.disabledSearch)
+        private set
+
+    /** Los buscadores que aparecen en el cajón (los encendidos). */
+    val enabledSearchProviders: List<SearchProvider>
+        get() = searchProviders.filter { it.id !in disabledSearch }
+
+    fun toggleSearchProvider(id: String) {
+        disabledSearch = if (id in disabledSearch) disabledSearch - id else disabledSearch + id
+        prefs.disabledSearch = disabledSearch
+    }
     var favorites by mutableStateOf(prefs.favorites)
         private set
     var hidden by mutableStateOf(prefs.hidden)
@@ -131,10 +198,18 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             return favorites.mapNotNull { byKey[it] }
         }
 
-    /** Recarga la lista de apps instaladas (en segundo plano: puede tardar con muchas apps). */
+    /**
+     * Recarga la lista de apps instaladas y los buscadores disponibles
+     * (en segundo plano: puede tardar con muchas apps).
+     */
     fun refreshApps() {
         viewModelScope.launch {
-            apps = withContext(Dispatchers.IO) { AppRepository.load(context) }
+            val (loaded, providers) = withContext(Dispatchers.IO) {
+                AppRepository.load(context) to SearchProviders.load(context)
+            }
+            installedApps = loaded
+            applyRenames()
+            searchProviders = providers
         }
     }
 

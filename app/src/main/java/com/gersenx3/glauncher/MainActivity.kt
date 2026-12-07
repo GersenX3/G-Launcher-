@@ -20,7 +20,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -93,7 +95,16 @@ private fun LauncherRoot(vm: LauncherViewModel) {
     }
 
     MaterialTheme(colorScheme = scheme) {
-        CompositionLocalProvider(LocalPalette provides palette, LocalStrings provides vm.strings) {
+        // Tamaño del texto: multiplicamos la escala de fuente del sistema por la elegida en Ajustes.
+        // Como todos los textos usan "sp", esto agranda/achica TODO el launcher de una vez.
+        val density = LocalDensity.current
+        val scaledDensity = Density(density.density, density.fontScale * vm.textScale)
+
+        CompositionLocalProvider(
+            LocalPalette provides palette,
+            LocalStrings provides vm.strings,
+            LocalDensity provides scaledDensity,
+        ) {
             Box(
                 Modifier
                     .fillMaxSize()

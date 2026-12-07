@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -21,15 +23,19 @@ import androidx.compose.ui.unit.sp
 import com.gersenx3.glauncher.HomeLayout
 import com.gersenx3.glauncher.LauncherViewModel
 import com.gersenx3.glauncher.MAX_FAVORITES
+import com.gersenx3.glauncher.TEXT_SCALE_MAX
+import com.gersenx3.glauncher.TEXT_SCALE_MIN
 import com.gersenx3.glauncher.data.AppRepository
 import com.gersenx3.glauncher.data.Widget
 import com.gersenx3.glauncher.i18n.Lang
 import com.gersenx3.glauncher.i18n.LocalStrings
 import com.gersenx3.glauncher.widgets.ScreenTime
+import kotlin.math.roundToInt
 
 /**
  * Ajustes en una sola lista larga, dividida en secciones:
- * tema, reloj, widgets, apps del inicio, apps ocultas, permisos y sistema.
+ * idioma, tema, pantalla, tamaño del texto, diseño, widgets, apps del inicio,
+ * apps ocultas, buscadores, permisos y sistema.
  */
 @Composable
 fun SettingsScreen(vm: LauncherViewModel) {
@@ -93,6 +99,10 @@ fun SettingsScreen(vm: LauncherViewModel) {
             item { SectionTitle(s.sectionDisplay) }
             item { CheckRow(s.clock24h, vm.use24h) { vm.toggle24h() } }
             item { CheckRow(s.hideStatusBar, vm.hideStatusBar) { vm.toggleStatusBar() } }
+
+            // ---------- Tamaño del texto ----------
+            item { SectionTitle(s.sectionTextSize) }
+            item { TextSizeSlider(vm) }
 
             // ---------- Diseño del recuadro ----------
             item { SectionTitle(s.sectionLayout) }
@@ -175,6 +185,17 @@ fun SettingsScreen(vm: LauncherViewModel) {
                 }
             }
 
+            // ---------- Buscadores del cajón ----------
+            item { SectionTitle(s.sectionSearch) }
+            item { PText(s.searchSettingsHint, Modifier.padding(bottom = 4.dp), size = 18.sp, color = p.dim) }
+            vm.searchProviders.forEach { provider ->
+                item(key = "search_${provider.id}") {
+                    CheckRow(provider.label, provider.id !in vm.disabledSearch) {
+                        vm.toggleSearchProvider(provider.id)
+                    }
+                }
+            }
+
             // ---------- Permisos ----------
             item { SectionTitle(s.sectionPermissions) }
             item {
@@ -216,5 +237,45 @@ private fun PermissionRow(label: String, granted: Boolean, onClick: () -> Unit) 
     ) {
         PText(label, Modifier.weight(1f), size = 22.sp)
         PText(if (granted) s.ok else s.activate, size = 22.sp, color = if (granted) p.dim else p.accent)
+    }
+}
+
+/**
+ * Barra para el tamaño del texto (70 % a 150 %, de 5 en 5).
+ * Mientras se arrastra, todo el launcher cambia en vivo; al soltar se guarda.
+ * Tocar el porcentaje lo regresa a 100 %.
+ */
+@Composable
+private fun TextSizeSlider(vm: LauncherViewModel) {
+    val p = LocalPalette.current
+    val s = LocalStrings.current
+    val percent = (vm.textScale * 100).roundToInt()
+
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            PText(s.textPreview, Modifier.weight(1f), maxLines = 1)
+            PText(
+                "$percent%",
+                Modifier
+                    .clickable { vm.changeTextScale(1f, save = true) }
+                    .padding(start = 8.dp, top = 4.dp, bottom = 4.dp),
+                color = if (percent == 100) p.dim else p.accent,
+            )
+        }
+        Slider(
+            value = vm.textScale,
+            onValueChange = { vm.changeTextScale(it, save = false) },
+            onValueChangeFinished = { vm.changeTextScale(vm.textScale, save = true) },
+            valueRange = TEXT_SCALE_MIN..TEXT_SCALE_MAX,
+            // (150 - 70) / 5 = 16 saltos -> 15 pasos intermedios
+            steps = ((TEXT_SCALE_MAX - TEXT_SCALE_MIN) * 100 / 5).roundToInt() - 1,
+            colors = SliderDefaults.colors(
+                thumbColor = p.accent,
+                activeTrackColor = p.fg,
+                inactiveTrackColor = p.dim,
+                activeTickColor = p.bg,
+                inactiveTickColor = p.bg,
+            ),
+        )
     }
 }

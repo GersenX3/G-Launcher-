@@ -98,6 +98,15 @@ abstract class Strings {
     abstract val hide: String
     abstract val appInfo: String
     abstract val uninstall: String
+    abstract val moveUp: String
+    abstract val moveDown: String
+    abstract val rename: String
+    abstract fun renameTitle(name: String): String
+    abstract val renameHint: String
+    abstract val originalName: String
+    abstract val save: String
+    abstract val cancel: String
+    abstract val searchIn: String
 
     // ---------- Ajustes ----------
     abstract val sectionLanguage: String
@@ -105,6 +114,11 @@ abstract class Strings {
     abstract val sectionDisplay: String
     abstract val clock24h: String
     abstract val hideStatusBar: String
+    abstract val sectionTextSize: String
+    abstract val textPreview: String
+    abstract val reset: String
+    abstract val sectionSearch: String
+    abstract val searchSettingsHint: String
     abstract val sectionHomeBox: String
     abstract val sectionLayout: String
     abstract val layoutHint: String
@@ -183,12 +197,26 @@ object EsStrings : Strings() {
     override val hide = "Ocultar"
     override val appInfo = "Info de la app"
     override val uninstall = "Desinstalar"
+    override val moveUp = "Mover arriba"
+    override val moveDown = "Mover abajo"
+    override val rename = "Renombrar"
+    override fun renameTitle(name: String) = "Renombrar \"$name\""
+    override val renameHint = "nuevo nombre..."
+    override val originalName = "NOMBRE ORIGINAL"
+    override val save = "GUARDAR"
+    override val cancel = "CANCELAR"
+    override val searchIn = "buscar en:"
 
     override val sectionLanguage = "IDIOMA"
     override val sectionTheme = "TEMA"
     override val sectionDisplay = "PANTALLA"
     override val clock24h = "Reloj de 24 horas"
     override val hideStatusBar = "Ocultar barra de estado"
+    override val sectionTextSize = "TAMAÑO DEL TEXTO"
+    override val textPreview = "Así se ve el texto"
+    override val reset = "100%"
+    override val sectionSearch = "BUSCAR EN"
+    override val searchSettingsHint = "Aparecen en la lista de apps cuando escribes algo. Tócalos para buscar ahí."
     override val sectionHomeBox = "PESTAÑAS DEL INICIO"
     override val sectionLayout = "DISEÑO DEL RECUADRO"
     override val layoutHint = "En los paneles, toca < > o desliza de lado para elegir qué muestra cada uno."
@@ -288,12 +316,26 @@ object EnStrings : Strings() {
     override val hide = "Hide"
     override val appInfo = "App info"
     override val uninstall = "Uninstall"
+    override val moveUp = "Move up"
+    override val moveDown = "Move down"
+    override val rename = "Rename"
+    override fun renameTitle(name: String) = "Rename \"$name\""
+    override val renameHint = "new name..."
+    override val originalName = "ORIGINAL NAME"
+    override val save = "SAVE"
+    override val cancel = "CANCEL"
+    override val searchIn = "search in:"
 
     override val sectionLanguage = "LANGUAGE"
     override val sectionTheme = "THEME"
     override val sectionDisplay = "DISPLAY"
     override val clock24h = "24-hour clock"
     override val hideStatusBar = "Hide status bar"
+    override val sectionTextSize = "TEXT SIZE"
+    override val textPreview = "This is how text looks"
+    override val reset = "100%"
+    override val sectionSearch = "SEARCH IN"
+    override val searchSettingsHint = "They show up in the app list when you type something. Tap one to search there."
     override val sectionHomeBox = "HOME TABS"
     override val sectionLayout = "BOX LAYOUT"
     override val layoutHint = "In panels, tap < > or swipe sideways to pick what each one shows."

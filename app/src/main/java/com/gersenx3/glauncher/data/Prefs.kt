@@ -2,6 +2,7 @@ package com.gersenx3.glauncher.data
 
 import android.content.Context
 import androidx.core.content.edit
+import org.json.JSONObject
 
 /**
  * Todas las preferencias del launcher, guardadas en SharedPreferences.
@@ -32,6 +33,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("hideStatusBar", false)
         set(v) = sp.edit { putBoolean("hideStatusBar", v) }
 
+    /** Escala del texto de todo el launcher (1.0 = 100 %). Se ajusta con la barra de Ajustes. */
+    var textScale: Float
+        get() = sp.getFloat("textScale", 1f)
+        set(v) = sp.edit { putFloat("textScale", v) }
+
     // ---------- Apps ----------
 
     /**
@@ -47,6 +53,24 @@ class Prefs(context: Context) {
     var hidden: Set<String>
         get() = sp.getStringSet("hidden", emptySet())!!.toSet()
         set(v) = sp.edit { putStringSet("hidden", v) }
+
+    /**
+     * Nombres personalizados de las apps (solo dentro del launcher).
+     * Se guarda como JSON: { "llave de la app": "nombre nuevo", ... }
+     */
+    var renames: Map<String, String>
+        get() = runCatching {
+            val json = JSONObject(sp.getString("renames", "{}") ?: "{}")
+            json.keys().asSequence().associateWith { json.getString(it) }
+        }.getOrDefault(emptyMap())
+        set(v) = sp.edit { putString("renames", JSONObject(v).toString()) }
+
+    // ---------- Buscadores del cajón ("buscar en...") ----------
+
+    /** Ids de los buscadores que el usuario apagó en Ajustes (ver SearchProviders). */
+    var disabledSearch: Set<String>
+        get() = sp.getStringSet("disabledSearch", emptySet())!!.toSet()
+        set(v) = sp.edit { putStringSet("disabledSearch", v) }
 
     // ---------- Widgets (qué se muestra en el recuadro del inicio) ----------
 

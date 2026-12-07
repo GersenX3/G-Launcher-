@@ -24,6 +24,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,7 +36,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
@@ -74,6 +82,7 @@ private fun styleFor(layout: HomeLayout) = when (layout) {
 /**
  * Pantalla principal:
  *   reloj y fecha  ->  recuadro de funciones (HOY, HÁBITOS, PENDIENTES, AGENDA)  ->  apps favoritas  ->  botones
+ * Las apps favoritas usan el espacio que sobra; si son muchas, esa lista tiene scroll.
  * El recuadro se acomoda según Ajustes: pestañas, 2 paneles, cuadrícula o lista.
  * Gestos:
  *   - deslizar hacia arriba abre las apps; hacia abajo, las notificaciones;
@@ -95,9 +104,31 @@ fun HomeScreen(vm: LauncherViewModel) {
         }
     }
 
+    // Si la lista de apps tiene scroll, el gesto de "deslizar hacia arriba" lo recibe la lista.
+    // Este conector recibe lo que la lista ya no pudo desplazar (estaba hasta abajo):
+    // si sobra suficiente movimiento hacia arriba, abrimos el cajón igual que siempre.
+    val overscrollToDrawer = remember {
+        object : NestedScrollConnection {
+            var leftover = 0f
+
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput) leftover += available.y
+                return Offset.Zero
+            }
+
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                // El dedo se levantó: termina el gesto
+                if (leftover < -SWIPE_THRESHOLD) vm.screen = Screen.APPS
+                leftover = 0f
+                return Velocity.Zero
+            }
+        }
+    }
+
     Column(
         Modifier
             .fillMaxSize()
+            .nestedScroll(overscrollToDrawer)
             .pointerInput(Unit) {
                 var total = 0f
                 detectVerticalDragGestures(
@@ -139,29 +170,39 @@ fun HomeScreen(vm: LauncherViewModel) {
         Spacer(Modifier.height(20.dp))
 
         // ---------- Apps favoritas ----------
+        // Ocupan todo el espacio que sobra entre el recuadro y los botones de abajo.
+        // Si no caben, la lista se desplaza (scroll) en vez de salirse de la pantalla.
         val favs = vm.favoriteApps
-        if (favs.isEmpty()) {
-            PText(
-                s.favoritesHint,
-                Modifier.padding(vertical = 8.dp),
-                size = 20.sp,
-                color = p.dim,
-            )
+        val listState = rememberLazyListState()
+        // Solo activamos el scroll cuando de verdad hace falta: así, con pocas apps,
+        // deslizar hacia arriba sobre ellas sigue abriendo el cajón.
+        val overflows = listState.canScrollForward || listState.canScrollBackward
+        LazyColumn(
+            state = listState,
+            userScrollEnabled = overflows,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            if (favs.isEmpty()) {
+                item {
+                    PText(
+                        s.favoritesHint,
+                        Modifier.padding(vertical = 8.dp),
+                        size = 20.sp,
+                        color = p.dim,
+                    )
+                }
+            }
+            items(favs, key = { it.key }) { app ->
+                // Toque = abrir; mantener presionado = menú de opciones (AppMenu.kt)
+                AppLabel(vm, app, size = 30.sp, verticalPadding = 9.dp)
+            }
         }
-        favs.forEach { app ->
-            PText(
-                app.label,
-                Modifier
-                    .fillMaxWidth()
-                    .clickable { AppRepository.launch(context, app) }
-                    .padding(vertical = 9.dp),
-                size = 30.sp,
-                maxLines = 1,
-            )
+        // Aviso tenue de que hay más apps abajo
+        if (listState.canScrollForward) {
+            PText("v", Modifier.fillMaxWidth(), size = 20.sp, color = p.dim, align = TextAlign.Center)
         }
-
-        // Empuja los botones hasta abajo
-        Spacer(Modifier.weight(1f))
 
         // ---------- Botones de abajo ----------
         Row(

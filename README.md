@@ -6,7 +6,8 @@ Hecho con Kotlin + Jetpack Compose.
 ## Qué hace
 
 - **Idioma:** la primera vez que lo abres te pide elegir Español o English. Se cambia en Ajustes > IDIOMA.
-- **Inicio:** reloj (tócalo para abrir las alarmas), fecha, recuadro con pestañas y hasta 8 apps favoritas.
+- **Inicio:** reloj (tócalo para abrir las alarmas), fecha, recuadro con pestañas y hasta 20 apps favoritas
+  (si no caben, la lista se desplaza). Mantén presionada una app para abrir su menú.
 - **Pestañas del inicio:** HOY (tiempo de pantalla y pasos), HÁBITOS, PENDIENTES y AGENDA.
   Toca una pestaña o desliza a los lados dentro del recuadro para cambiar. Se recuerda la última abierta.
   Cada pestaña aparece solo si su función está encendida en Ajustes > PESTAÑAS DEL INICIO.
@@ -15,7 +16,11 @@ Hecho con Kotlin + Jetpack Compose.
   desliza de lado para elegir qué muestra cada uno; la elección se guarda.
 - **Gestos:** desliza hacia arriba para abrir las apps y hacia abajo para ver las notificaciones.
 - **Apps:** lista A-Z con buscador. Ignora acentos y con "Ir" abre la primera coincidencia.
-  Mantén presionada una app para ponerla en el inicio, ocultarla, ver su info o desinstalarla.
+  Al escribir aparecen botones para buscar ese texto en Google, Play Store y las apps que
+  acepten búsquedas (YouTube, Spotify...); se eligen en Ajustes > BUSCAR EN.
+  Mantén presionada una app para ponerla en el inicio, moverla, renombrarla, ocultarla,
+  ver su info o desinstalarla.
+- **Tamaño del texto:** barra en Ajustes (70 % a 150 %) que cambia todo el launcher.
 - **Widgets:** tiempo de pantalla de hoy, pasos, hábitos del día y
   próximos eventos del calendario (hoy y mañana). Cada uno se enciende o apaga en Ajustes.
 - **Pendientes:** escribe en la pestaña del inicio y toca un pendiente para marcarlo. En su

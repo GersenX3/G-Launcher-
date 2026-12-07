@@ -14,13 +14,19 @@ import java.text.Normalizer
 /**
  * Una app instalada que se puede abrir.
  * @param key llave única y estable (ComponentName aplanado) que usamos en favoritas/ocultas
+ * @param label nombre que se muestra (puede ser uno personalizado, ver "Renombrar")
+ * @param originalLabel nombre real de la app, para poder regresar a él
  */
 data class AppEntry(
     val key: String,
     val label: String,
     val packageName: String,
     val component: ComponentName,
+    val originalLabel: String = label,
 ) {
+    /** true si el usuario le puso otro nombre. */
+    val isRenamed: Boolean get() = label != originalLabel
+
     /** Etiqueta sin acentos y en minúsculas, para que buscar "camara" encuentre "Cámara". */
     val searchLabel: String = normalize(label)
 }

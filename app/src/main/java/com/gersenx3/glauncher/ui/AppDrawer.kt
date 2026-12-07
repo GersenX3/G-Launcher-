@@ -1,9 +1,10 @@
 package com.gersenx3.glauncher.ui
 
 import com.gersenx3.glauncher.i18n.LocalStrings
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,8 +16,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,15 +33,17 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gersenx3.glauncher.LauncherViewModel
-import com.gersenx3.glauncher.data.AppEntry
 import com.gersenx3.glauncher.data.AppRepository
+import com.gersenx3.glauncher.data.SearchProviders
 import com.gersenx3.glauncher.data.normalize
 
 /**
  * Lista A-Z de todas las apps con un buscador arriba.
  * - Tocar una app la abre.
- * - Mantenerla presionada abre un menú: inicio, ocultar, info, desinstalar.
- * - En el teclado, "Ir" abre la primera coincidencia.
+ * - Mantenerla presionada abre su menú de opciones (ver AppMenu.kt).
+ * - En el teclado, "Ir" abre la primera coincidencia; si no hay ninguna, busca en
+ *   el primer buscador encendido (normalmente Google).
+ * - Al escribir aparecen botones para buscar ese texto en otros lugares.
  */
 @Composable
 fun AppDrawer(vm: LauncherViewModel) {
@@ -83,7 +84,9 @@ fun AppDrawer(vm: LauncherViewModel) {
                 cursorBrush = SolidColor(p.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = {
-                    visible.firstOrNull()?.let { AppRepository.launch(context, it) }
+                    val first = visible.firstOrNull()
+                    if (first != null) AppRepository.launch(context, first)
+                    else vm.enabledSearchProviders.firstOrNull()?.let { SearchProviders.search(context, it, query) }
                 }),
                 modifier = Modifier.weight(1f).focusRequester(focus),
                 decorationBox = { inner ->
@@ -95,59 +98,58 @@ fun AppDrawer(vm: LauncherViewModel) {
             )
         }
 
+        // Botones para buscar el texto en Google, Play Store y otras apps
+        if (query.isNotBlank()) SearchElsewhere(vm, query)
+
         if (visible.isEmpty()) {
             PText(s.noAppsMatch, Modifier.padding(top = 16.dp), color = p.dim)
         }
 
         // ---------- Lista ----------
         LazyColumn(Modifier.fillMaxSize().padding(top = 8.dp)) {
-            items(visible, key = { it.key }) { app -> AppRow(vm, app) }
+            items(visible, key = { it.key }) { app ->
+                // Una estrellita de texto marca las que ya están en el inicio
+                AppLabel(
+                    vm, app,
+                    text = (if (vm.isFavorite(app)) "* " else "") + app.label,
+                    size = 28.sp,
+                    verticalPadding = 10.dp,
+                )
+            }
         }
     }
 }
 
-/** Una app de la lista, con su menú de mantener presionado. */
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * Fila "buscar en: [GOOGLE] [PLAY STORE] [YOUTUBE] ..." que aparece al escribir.
+ * Se desliza de lado si no caben. Cuáles aparecen se elige en Ajustes > BUSCAR EN.
+ */
 @Composable
-private fun AppRow(vm: LauncherViewModel, app: AppEntry) {
+private fun SearchElsewhere(vm: LauncherViewModel, query: String) {
     val p = LocalPalette.current
     val s = LocalStrings.current
     val context = LocalContext.current
-    var menuOpen by remember { mutableStateOf(false) }
-    val isFav = vm.isFavorite(app)
+    val providers = vm.enabledSearchProviders
+    if (providers.isEmpty()) return
 
-    Box {
-        PText(
-            // Una estrellita de texto marca las que ya están en el inicio
-            (if (isFav) "* " else "") + app.label,
-            Modifier
-                .fillMaxWidth()
-                .combinedClickable(
-                    onClick = { AppRepository.launch(context, app) },
-                    onLongClick = { menuOpen = true },
-                )
-                .padding(vertical = 10.dp),
-            size = 28.sp,
-            maxLines = 1,
-        )
-
-        DropdownMenu(
-            expanded = menuOpen,
-            onDismissRequest = { menuOpen = false },
-            modifier = Modifier.border(2.dp, p.dim),
-        ) {
-            MenuItem(if (isFav) s.removeFromHome else s.addToHome) {
-                if (!vm.toggleFavorite(app)) toastFull(context)
-                menuOpen = false
-            }
-            MenuItem(s.hide) { vm.hideApp(app); menuOpen = false }
-            MenuItem(s.appInfo) { AppRepository.openAppInfo(context, app.packageName); menuOpen = false }
-            MenuItem(s.uninstall) { AppRepository.uninstall(context, app.packageName); menuOpen = false }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .horizontalScroll(rememberScrollState()),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PText(s.searchIn, size = 20.sp, color = p.dim, maxLines = 1)
+        providers.forEach { provider ->
+            PText(
+                "[${provider.label}]",
+                Modifier
+                    .clickable { SearchProviders.search(context, provider, query) }
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                size = 22.sp,
+                color = p.accent,
+                maxLines = 1,
+            )
         }
     }
-}
-
-@Composable
-private fun MenuItem(label: String, onClick: () -> Unit) {
-    DropdownMenuItem(text = { PText(label, size = 22.sp) }, onClick = onClick)
 }
